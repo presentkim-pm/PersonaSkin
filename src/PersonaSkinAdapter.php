@@ -29,6 +29,7 @@ namespace kim\present\personaskin;
 use JsonException;
 use pocketmine\entity\Skin;
 use pocketmine\network\mcpe\convert\LegacySkinAdapter;
+use pocketmine\network\mcpe\protocol\types\skin\SkinAnimation;
 use pocketmine\network\mcpe\protocol\types\skin\SkinData;
 use WeakMap;
 
@@ -51,9 +52,52 @@ class PersonaSkinAdapter extends LegacySkinAdapter{
 
         //The legacy adapter drops the cape of a classic skin that wears a persona cape, so keep the original data for it too
         if($data->isPersona() || $data->isPersonaCapeOnClassic()){
-            $this->personaSkinData[$skin] = $data;
+            $this->personaSkinData[$skin] = self::withValidAnimations($data);
         }
         return $skin;
+    }
+
+    /**
+     * Returns the skin data without the animations that other clients fail to read.
+     * An animated skin (such as animated wings) with a broken animation froze the clients that received it, see #12.
+     */
+    public static function withValidAnimations(SkinData $data) : SkinData{
+        $animations = array_values(array_filter($data->getAnimations(), self::isValidAnimation(...)));
+        if(count($animations) === count($data->getAnimations())){
+            return $data;
+        }
+
+        return new SkinData(
+            $data->getSkinId(),
+            $data->getResourcePatch(),
+            $data->getSkinImage(),
+            $animations,
+            $data->getCapeImage(),
+            $data->getGeometryDataJson(),
+            $data->getGeometryDataEngineVersion(),
+            $data->getAnimationData(),
+            $data->getCapeId(),
+            $data->getFullSkinId(),
+            $data->getArmSize(),
+            $data->getSkinColor(),
+            $data->getPersonaPieces(),
+            $data->getPieceTintColors(),
+            $data->getTrustedSkinFlag(),
+            $data->isPremium(),
+            $data->isPersona(),
+            $data->isPersonaCapeOnClassic(),
+            $data->isPrimaryUser(),
+            $data->isOverride(),
+            $data->getProfileHash()
+        );
+    }
+
+    private static function isValidAnimation(SkinAnimation $animation) : bool{
+        $frames = $animation->getFrames();
+        return match($animation->getType()){
+            SkinAnimation::TYPE_HEAD, SkinAnimation::TYPE_BODY_32, SkinAnimation::TYPE_BODY_64 => true,
+            default => false
+        } && is_finite($frames) && $frames >= 1 && $animation->getImage()->getData() !== "";
     }
 
     /** @throws JsonException */

@@ -6,6 +6,7 @@ namespace kim\present\personaskin\tests;
 
 use kim\present\personaskin\PersonaSkinAdapter;
 use PHPUnit\Framework\TestCase;
+use pocketmine\network\mcpe\protocol\types\skin\SkinAnimation;
 use pocketmine\network\mcpe\protocol\types\skin\SkinData;
 use pocketmine\network\mcpe\protocol\types\skin\SkinImage;
 
@@ -48,6 +49,28 @@ final class PersonaSkinAdapterTest extends TestCase{
 
         $skin = $adapter->fromSkinData($data);
         self::assertSame($data, $adapter->toSkinData($skin));
+    }
+
+    public function testBrokenAnimationsAreDropped() : void{
+        $image = new SkinImage(32, 32, str_repeat("\x01\x02\x03\xff", 32 * 32));
+        $valid = new SkinAnimation($image, SkinAnimation::TYPE_BODY_32, 4.0, SkinAnimation::EXPRESSION_LINEAR);
+        $data = new SkinData(
+            "wings",
+            json_encode(["geometry" => ["default" => "geometry.humanoid.custom"]], JSON_THROW_ON_ERROR),
+            new SkinImage(64, 64, str_repeat("\x01\x02\x03\xff", 64 * 64)),
+            [
+                $valid,
+                new SkinAnimation($image, 0, 4.0, SkinAnimation::EXPRESSION_LINEAR),
+                new SkinAnimation($image, SkinAnimation::TYPE_BODY_32, 0.0, SkinAnimation::EXPRESSION_LINEAR),
+                new SkinAnimation($image, SkinAnimation::TYPE_BODY_32, NAN, SkinAnimation::EXPRESSION_LINEAR)
+            ],
+            persona: true
+        );
+
+        $adapter = new PersonaSkinAdapter();
+        self::assertSame([$valid], $adapter->toSkinData($adapter->fromSkinData($data))->getAnimations());
+        $plain = self::skinData(true);
+        self::assertSame($plain, PersonaSkinAdapter::withValidAnimations($plain));
     }
 
     public function testPersonaSkinsAreIndependentPerSkin() : void{
