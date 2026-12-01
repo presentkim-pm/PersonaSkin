@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.1 (2026-12-01)
+
+### 🐛 Fixes
+- A classic skin that wears a persona cape lost its cape for other players, because only persona skins kept their
+  original skin data. Those skins keep it as well now (originally proposed in #19).
+- Animations that other clients fail to read (unknown type, a non-positive or non-finite frame count, or an empty
+  image) are removed before a skin is sent, to avoid the client freeze with animated wings (#12).
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit plugin version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the
