@@ -49,7 +49,8 @@ class PersonaSkinAdapter extends LegacySkinAdapter{
     public function fromSkinData(SkinData $data) : Skin{
         $skin = parent::fromSkinData($data);
 
-        if($data->isPersona()){
+        //The legacy adapter drops the cape of a classic skin that wears a persona cape, so keep the original data for it too
+        if($data->isPersona() || $data->isPersonaCapeOnClassic()){
             $this->personaSkinData[$skin] = $data;
         }
         return $skin;

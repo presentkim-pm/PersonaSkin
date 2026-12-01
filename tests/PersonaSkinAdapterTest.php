@@ -11,12 +11,14 @@ use pocketmine\network\mcpe\protocol\types\skin\SkinImage;
 
 final class PersonaSkinAdapterTest extends TestCase{
 
-    private static function skinData(bool $persona, string $skinId = "test") : SkinData{
+    private static function skinData(bool $persona, string $skinId = "test", bool $capeOnClassic = false) : SkinData{
         return new SkinData(
             $skinId,
             json_encode(["geometry" => ["default" => "geometry.humanoid.custom"]], JSON_THROW_ON_ERROR),
             new SkinImage(64, 64, str_repeat("\x01\x02\x03\xff", 64 * 64)),
-            persona: $persona
+            capeImage: $capeOnClassic ? new SkinImage(32, 64, str_repeat("\x04\x05\x06\xff", 32 * 64)) : null,
+            persona: $persona,
+            personaCapeOnClassic: $capeOnClassic
         );
     }
 
@@ -38,6 +40,14 @@ final class PersonaSkinAdapterTest extends TestCase{
         self::assertNotSame($data, $converted);
         self::assertFalse($converted->isPersona());
         self::assertSame($data->getSkinImage()->getData(), $converted->getSkinImage()->getData());
+    }
+
+    public function testPersonaCapeOnClassicSkinIsPreserved() : void{
+        $adapter = new PersonaSkinAdapter();
+        $data = self::skinData(false, capeOnClassic: true);
+
+        $skin = $adapter->fromSkinData($data);
+        self::assertSame($data, $adapter->toSkinData($skin));
     }
 
     public function testPersonaSkinsAreIndependentPerSkin() : void{
