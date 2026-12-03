@@ -8,7 +8,8 @@
   },
   "require-dev": {
     "axolotl-pm/pocketmine-mp": "^5.51",
-    "phpunit/phpunit": "^12.0"
+    "phpunit/phpunit": "^12.0",
+    "presentkim/pmmp-test-utils": "^1.0"
   },
   "autoload": {
     "psr-4": {
